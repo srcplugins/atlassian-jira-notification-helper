@@ -26,11 +26,19 @@ const deploy = prerequisite('Deploy to development', [
   '--non-interactive',
 ]);
 const install = prerequisite('Install or upgrade on the primary site', forgeTest('install'));
+// The marked notification scheme, fields, component and work item in the fixture space: created
+// once, verified on every run.
+const prepare = step(
+  'Prepared notification fixture',
+  ['node', 'tests/hosted/prepare-fixture.mjs'],
+  { NOTIFICATION_HELPER_PREPARE: '1' },
+  { prerequisite: true },
+);
 const journeys = step('Feature journeys', forgeTest('lane', 'features'));
 
 export const suites = {
-  features: [doctor, deploy, install, journeys],
-  full: [doctor, deploy, install, journeys],
+  features: [doctor, deploy, install, prepare, journeys],
+  full: [doctor, deploy, install, prepare, journeys],
   // Publish deploys its tagged build to development itself, then runs this.
-  release: [doctor, install, journeys],
+  release: [doctor, install, prepare, journeys],
 };
