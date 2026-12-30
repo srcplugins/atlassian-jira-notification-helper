@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "features": [
+    {
+      "id": "NH-01",
+      "behavior": "On the admin page, the assignee, who is in the Member role and leads the work item's component, is Eligible for Issue Created in a company-managed space, each entry explained",
+      "suite": "tests/hosted/notification-helper.features.spec.mjs",
+      "fixture": "The prepared marked notification scheme, fields, component and work item in the app's fixture space (prepare-fixture.mjs); the member identity",
+      "assertion": "Independent reads show the member as assignee, component lead and in the Member role; the page shows Eligible, Yes for Assignee, Component lead and Role: Member, No for Reporter, Unknown for the person who made the change, and the not-visible list",
+      "cleanup": "none: read-only",
+      "lowerLevelTests": ["tests/service.test.mjs", "tests/app.test.mjs"]
+    },
+    {
+      "id": "NH-02",
+      "behavior": "A watcher is Eligible for Issue Updated when someone else made the change",
+      "suite": "tests/hosted/notification-helper.features.spec.mjs",
+      "fixture": "The prepared work item in the fixture space, watched by the restricted identity; the owner identity as who made the change",
+      "assertion": "Independent reads show the restricted identity watching and neither assignee nor reporter; the page shows Eligible, Yes for Watchers, No for Assignee and for the person who made the change",
+      "cleanup": "none: read-only",
+      "lowerLevelTests": ["tests/service.test.mjs"]
+    },
+    {
+      "id": "NH-03",
+      "behavior": "A person's own change is Cannot determine, naming Jira's own-changes rule",
+      "suite": "tests/hosted/notification-helper.features.spec.mjs",
+      "fixture": "The prepared work item in the fixture space, assigned to the member identity, who is also who made the change",
+      "assertion": "The page shows Cannot determine and that Jira notifies people of their own changes only if their personal settings say so",
+      "cleanup": "none: read-only",
+      "lowerLevelTests": ["tests/service.test.mjs"]
+    },
+    {
+      "id": "NH-04",
+      "behavior": "In a team-managed Software space, someone neither assignee, reporter nor watcher is Not eligible for Issue Created",
+      "suite": "tests/hosted/notification-helper.features.spec.mjs",
+      "fixture": "The app's marked team-managed space and its marked work item (prepare-fixture.mjs); the restricted identity",
+      "assertion": "Independent reads show the space is team-managed and the restricted identity is not assignee, reporter or watcher; the page shows Not eligible, that no entry includes them, and No for Assignee, Reporter and Watchers",
+      "cleanup": "none: read-only",
+      "lowerLevelTests": ["tests/service.test.mjs"]
+    },
+    {
+      "id": "NH-05",
+      "behavior": "The work item field and both person fields keep every key typed fast on a slow page, and each lookup and the check use the text shown",
+      "suite": "tests/hosted/notification-helper.features.spec.mjs",
+      "fixture": "The prepared work item in the fixture space, assigned to the member identity; the owner identity as who made the change",
+      "assertion": "The work item's key and each person's whole name, typed once with a 40 ms key delay and the page's CPU slowed 40 times, leave the whole text and the focus in their field; the page's own requests carry exactly those texts to the events and people lookups, and the key and both chosen people to the check; the page shows Eligible",
+      "cleanup": "none: read-only",
+      "lowerLevelTests": ["tests/app.test.mjs"]
+    }
+  ],
+  "manualJourneys": [],
+  "scriptedJourneys": []
+}

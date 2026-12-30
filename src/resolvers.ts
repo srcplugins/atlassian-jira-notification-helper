@@ -14,14 +14,15 @@ export function registerResolvers({
 }: JiraDeps & { Resolver: typeof import('@forge/resolver').default; appContext(): AppLicense }) {
   const service = createService({ jira: createJira({ api, route }) });
   const resolver = new Resolver();
-  resolver.define('load', (request: ResolverRequest) =>
-    resolveSafely(
-      () => {
-        requireLicense(appContext());
-        return service.load(request?.context, request?.payload);
-      },
-      (error) => error instanceof UserError,
-    ),
-  );
+  for (const name of ['events', 'people', 'check'] as const)
+    resolver.define(name, (request: ResolverRequest) =>
+      resolveSafely(
+        () => {
+          requireLicense(appContext());
+          return service[name](request?.context, request?.payload);
+        },
+        (error) => error instanceof UserError,
+      ),
+    );
   return resolver.getDefinitions();
 }

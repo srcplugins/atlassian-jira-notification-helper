@@ -16,7 +16,7 @@
 //   exempt     { [functionKey or export]: 'why the contract does not apply' }: it makes no
 //              asUser request, or it may not let the error leave (an Automation action has no
 //              access prompt to show)
-//   excluded   { [functionKey or export]: 'known defect and its issue' }: a temporary exclusion;
+//   excluded   { [functionKey or export]: 'the known defect' }: a temporary exclusion;
 //              the function keeps its inputs and runs as a todo, so the defect stays visible
 // `answers` are the replies, in order, to the asUser requests before the failing one ({ status,
 // body }); without them each gets 200 with an empty object, which stops most paths early, so
@@ -25,6 +25,7 @@
 import './support/typescript-loader.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { runtime } from './support/forge-entry.mjs';
 
@@ -34,18 +35,30 @@ const functions = cases.functions ?? {};
 const exempt = cases.exempt ?? {};
 const excluded = cases.excluded ?? {};
 
+// An app with no backend (UI Kit reading through @forge/bridge only) has no src/index.ts and no
+// function module: nothing it runs can see the needs-consent error, so there is nothing to drive.
+const entryUrl = new URL('../src/index.ts', import.meta.url);
+const backend = existsSync(entryUrl);
+const manifest = readFileSync(new URL('../manifest.yml', import.meta.url), 'utf8');
+test('an app has src/index.ts exactly when its manifest declares a function', () => {
+  assert.equal(/^ {2}function:/m.test(manifest), backend);
+});
+
 // Which resolver keys each exported handler serves, read from the real @forge/resolver.
-const Resolver = createRequire(import.meta.url)('@forge/resolver').default;
 const served = new WeakMap();
-const getDefinitions = Resolver.prototype.getDefinitions;
-Resolver.prototype.getDefinitions = function () {
-  const handler = getDefinitions.call(this);
-  served.set(handler, this);
-  return handler;
-};
 const licensed = { environmentType: 'PRODUCTION', license: { active: true } };
-runtime(licensed);
-const entry = await import('../src/index.ts');
+let entry = {};
+if (backend) {
+  const Resolver = createRequire(import.meta.url)('@forge/resolver').default;
+  const getDefinitions = Resolver.prototype.getDefinitions;
+  Resolver.prototype.getDefinitions = function () {
+    const handler = getDefinitions.call(this);
+    served.set(handler, this);
+    return handler;
+  };
+  runtime(licensed);
+  entry = await import(entryUrl.href);
+}
 
 const targets = [];
 for (const [name, value] of Object.entries(entry)) {
